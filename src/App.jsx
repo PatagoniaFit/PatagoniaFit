@@ -1,0 +1,577 @@
+ import { useState, useEffect } from 'react'
+import './App.css'
+
+function App() {
+  const [seccion, setSeccion] = useState('inicio')
+  const [socios, setSocios] = useState(() => {
+  const guardados = localStorage.getItem('patagoniafit_socios')
+  return guardados ? JSON.parse(guardados) : []
+})
+
+const [pagos, setPagos] = useState(() => {
+  const guardados = localStorage.getItem('patagoniafit_pagos')
+  return guardados ? JSON.parse(guardados) : []
+})
+const [gastos, setGastos] = useState(() => {
+  const guardados = localStorage.getItem('patagoniafit_gastos')
+  return guardados ? JSON.parse(guardados) : []
+})
+useEffect(() => {
+  localStorage.setItem('patagoniafit_socios', JSON.stringify(socios))
+}, [socios])
+
+useEffect(() => {
+  localStorage.setItem('patagoniafit_pagos', JSON.stringify(pagos))
+}, [pagos])
+useEffect(() => {
+  localStorage.setItem('patagoniafit_gastos', JSON.stringify(gastos))
+}, [gastos])
+  const [nombre, setNombre] = useState('')
+  const [telefono, setTelefono] = useState('')
+  const [plan, setPlan] = useState('Mensual')
+
+  const [busqueda, setBusqueda] = useState('')
+  const [filtroEstado, setFiltroEstado] = useState('Todos')
+  const [socioSeleccionado, setSocioSeleccionado] = useState('')
+  const [montoPago, setMontoPago] = useState('')
+  const [descripcionGasto, setDescripcionGasto] = useState('')
+  const [montoGasto, setMontoGasto] = useState('')
+  const [fechaGasto, setFechaGasto] = useState(new Date().toISOString().split('T')[0])
+
+  const [fechaPago, setFechaPago] = useState(new Date().toISOString().split('T')[0])
+  const [destinoPago, setDestinoPago] = useState('Matías')
+ const [mesConsulta, setMesConsulta] = useState(
+    new Date().toISOString().slice(0, 7)
+  )
+
+  const pagosDelMes = pagos.filter((pago) =>
+    pago.fecha && pago.fecha.slice(0, 7) === mesConsulta
+  )
+
+  const totalMes = pagosDelMes.reduce(
+    (total, pago) => total + Number(pago.monto), 0
+  )
+const gastosDelMes = gastos.filter((gasto) =>
+  gasto.fecha && gasto.fecha.slice(0, 7) === mesConsulta
+)
+
+const totalGastosMes = gastosDelMes.reduce(
+  (total, gasto) => total + Number(gasto.monto), 0
+)
+
+const saldoDisponible = totalMes - totalGastosMes
+  const totalEfectivo = pagosDelMes
+    .filter((pago) => pago.destino === 'Efectivo')
+    .reduce((total, pago) => total + Number(pago.monto), 0)
+
+  const totalMatias = pagosDelMes
+    .filter((pago) => pago.destino === 'Matías')
+    .reduce((total, pago) => total + Number(pago.monto), 0)
+
+  const totalRodrigo = pagosDelMes
+    .filter((pago) => pago.destino === 'Rodrigo')
+    .reduce((total, pago) => total + Number(pago.monto), 0)
+function eliminarPago(id) {
+  const confirmar = window.confirm('¿Deseas eliminar este pago?')
+
+  if (!confirmar) {
+    return
+  }
+
+  setPagos((pagosActuales) =>
+    pagosActuales.filter((pago) => pago.id !== id)
+  )
+}
+function registrarGasto(e) {
+  e.preventDefault()
+
+  if (!descripcionGasto.trim() || !montoGasto || Number(montoGasto) <= 0) {
+    alert('Ingresa una descripción y un monto válido')
+    return
+  }
+
+  const nuevoGasto = {
+    id: Date.now(),
+    descripcion: descripcionGasto,
+    monto: Number(montoGasto),
+    fecha: fechaGasto
+  }
+
+  setGastos((gastosActuales) => [...gastosActuales, nuevoGasto])
+
+  setDescripcionGasto('')
+  setMontoGasto('')
+
+  alert('Gasto registrado correctamente')
+}
+
+function eliminarGasto(id) {
+  const confirmar = window.confirm('¿Estás seguro de eliminar este gasto?')
+
+  if (!confirmar) {
+    return
+  }
+
+  setGastos((gastosActuales) =>
+    gastosActuales.filter((gasto) => gasto.id !== id)
+  )
+}
+
+
+function registrarPago(e) {
+  e.preventDefault()
+
+  if (!socioSeleccionado || !montoPago || Number(montoPago) <= 0) {
+    alert('Selecciona un socio e ingresa un monto válido')
+    return
+  }
+
+  const socio = socios.find(
+    (s) => String(s.id) === String(socioSeleccionado)
+  )
+
+  const nuevoPago = {
+    id: Date.now(),
+    socioId: socioSeleccionado,
+    socio: socio ? socio.nombre : 'Socio no encontrado',
+    monto: Number(montoPago),
+    fecha: fechaPago,
+    destino: destinoPago
+  }
+
+  setPagos((pagosActuales) => [...pagosActuales, nuevoPago])
+  setMontoPago('')
+  alert('Pago registrado correctamente')
+}
+  function eliminarSocio(id) {
+  const confirmar = window.confirm('¿Estás seguro de eliminar este socio?')
+
+  if (!confirmar) {
+    return
+  }
+
+  setSocios((sociosActuales) =>
+    sociosActuales.filter((socio) => socio.id !== id)
+  )
+}
+const sociosOrdenados = [...socios].sort((a, b) => {
+  const convertirFecha = (fecha) => {
+    if (!fecha) return Infinity
+
+    const [dia, mes, anio] = fecha.split('-').map(Number)
+    return new Date(anio, mes - 1, dia).getTime()
+  }
+
+  return convertirFecha(a.fechaVencimiento) -
+         convertirFecha(b.fechaVencimiento)
+})
+
+const sociosFiltrados = sociosOrdenados.filter((socio) => {
+  const texto = busqueda.toLowerCase()
+
+  const coincideBusqueda =
+    socio.nombre.toLowerCase().includes(texto) ||
+    String(socio.telefono || '').toLowerCase().includes(texto)
+
+  const estado = obtenerEstado(socio.fechaVencimiento)
+
+  const coincideEstado =
+    filtroEstado === 'Todos' || estado === filtroEstado
+
+  return coincideBusqueda && coincideEstado
+})
+function obtenerEstado(fechaVencimiento) {
+  if (!fechaVencimiento) return 'Sin fecha'
+
+  const [dia, mes, anio] = fechaVencimiento.split('-').map(Number)
+
+  const vencimiento = new Date(anio, mes - 1, dia)
+  const hoy = new Date()
+
+  hoy.setHours(0, 0, 0, 0)
+
+  const diasRestantes = Math.ceil(
+    (vencimiento - hoy) / (1000 * 60 * 60 * 24)
+  )
+
+  if (diasRestantes < 0) {
+    return 'Vencido'
+  }
+
+  if (diasRestantes <= 5) {
+    return 'Por vencer'
+  }
+
+  return 'Vigente'
+}
+  function agregarSocio(e) {
+    e.preventDefault()
+
+    if (!nombre.trim()) {
+      alert('Ingresa el nombre del socio')
+      return
+    }
+
+   const fechaInscripcion = new Date()
+
+const fechaVencimiento = new Date(fechaInscripcion)
+
+if (plan === 'Diario') {
+  // Vence el mismo día
+} else if (plan === 'Semanal') {
+  fechaVencimiento.setDate(fechaVencimiento.getDate() + 7)
+} else if (
+  plan === 'Mensual' ||
+  plan === 'Estudiante' ||
+  plan === 'Adulto mayor'
+) {
+  fechaVencimiento.setMonth(fechaVencimiento.getMonth() + 1)
+}
+else if (plan === 'Semestral') {
+  fechaVencimiento.setMonth(fechaVencimiento.getMonth() + 6)
+}
+
+const nuevoSocio = {
+  id: Date.now(),
+  nombre,
+  telefono,
+  plan,
+  fechaInscripcion: fechaInscripcion.toLocaleDateString('es-CL'),
+  fechaVencimiento: fechaVencimiento.toLocaleDateString('es-CL')
+}
+
+    setSocios([...socios, nuevoSocio])
+    setNombre('')
+    setTelefono('')
+    setPlan('Mensual')
+  }
+
+  return (
+    <div className="app">
+    <aside className="sidebar">
+  <img
+    src="/logo-patagoniafit.jpeg"
+    alt="Logo PatagoniaFit"
+    className="logo-gym"
+  />
+  <h2>🏋️ PatagoniaFit</h2>
+  <p>Gestión del gimnasio</p>
+
+        <button onClick={() => setSeccion('inicio')}>Inicio</button>
+        <button onClick={() => setSeccion('socios')}>Socios</button>
+        <button onClick={() => setSeccion('pagos')}>Pagos</button>
+        <button onClick={() => setSeccion('Gastos')}>Gastos</button>
+      </aside>
+
+      <main className="contenido">
+        {seccion === 'inicio' && (
+          <>
+            <h1>Bienvenido a PatagoniaFit</h1>
+            <p>Panel de administración del gimnasio</p>
+            <h2>Tu gimnasio, bajo control</h2>
+            <div className="resumen-inicio">
+  <h2>Resumen de PatagoniaFit</h2>
+
+  <p>Socios registrados: {socios.length}</p>
+
+  <p>
+    Socios vigentes: {
+      socios.filter((socio) =>
+        obtenerEstado(socio.fechaVencimiento) === 'Vigente'
+      ).length
+    }
+  </p>
+
+  <p>Recaudación del mes: ${totalMes.toLocaleString('es-CL')}</p>
+
+  <p>Total de gastos: ${totalGastosMes.toLocaleString('es-CL')}</p>
+
+  <h2>Saldo disponible: ${saldoDisponible.toLocaleString('es-CL')}</h2>
+</div>
+
+          </>
+        )}
+
+        {seccion === 'socios' && (
+          <>
+            <h1>Registro de socios</h1>
+
+            <form onSubmit={agregarSocio}>
+              <input
+                placeholder="Nombre completo"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+              />
+
+              <input
+                placeholder="Teléfono"
+                value={telefono}
+                onChange={(e) => setTelefono(e.target.value)}
+              />
+
+              <select
+                value={plan}
+                onChange={(e) => setPlan(e.target.value)}
+              >
+                <option>Mensual</option>
+                <option>Semanal</option>
+                <option>Diario</option>
+                <option>Estudiante</option>
+                <option>Adulto mayor</option>
+                <option>Semestral</option>
+              </select>
+
+              <button type="submit">Registrar socio</button>
+            </form>
+
+            <h2>Socios registrados: {socios.length}</h2>
+<div className="buscador-socios">
+  <h3>Buscar socios</h3>
+
+  <input
+    type="text"
+    placeholder="Buscar por nombre o teléfono..."
+    value={busqueda}
+    onChange={(e) => setBusqueda(e.target.value)}
+  />
+
+  <select
+    value={filtroEstado}
+    onChange={(e) => setFiltroEstado(e.target.value)}
+  >
+    <option value="Todos">Todos los socios</option>
+    <option value="Vigente">Vigentes</option>
+    <option value="Por vencer">Por vencer</option>
+    <option value="Vencido">Vencidos</option>
+  </select>
+
+  <p>Resultados encontrados: {sociosFiltrados.length}</p>
+</div>
+
+            <div className="socios-lista">
+  {sociosFiltrados.map((socio) => (
+    <div className="socio-card" key={socio.id}>
+  <h3>{socio.nombre}</h3>
+  <p>
+    <strong>Estado:</strong>
+<span className={`estado ${obtenerEstado(socio.fechaVencimiento)
+ .toLowerCase()
+ .replace(' ', '-')}`}>
+ {obtenerEstado(socio.fechaVencimiento)}
+</span>
+  </p>
+  <p><strong>Teléfono:</strong> {socio.telefono}</p>
+  <p><strong>Plan:</strong> {socio.plan}</p>
+  <p><strong>Fecha de inscripción:</strong> {socio.fechaInscripcion}</p>
+  <p><strong>Fecha de vencimiento:</strong> {socio.fechaVencimiento}</p>
+
+  <button
+    className="btn-eliminar"
+    onClick={() => eliminarSocio(socio.id)}
+  >
+    Eliminar socio
+  </button>
+</div>
+
+
+  ))}
+</div>
+          </>
+        )}
+
+        {seccion === 'pagos' && (
+  <div className="modulo-pagos">
+    <h1>Control de pagos</h1>
+
+    <h2>Registrar nuevo pago</h2>
+
+    <form onSubmit={registrarPago}>
+
+      <label>Seleccionar socio</label>
+      <select
+        value={socioSeleccionado}
+        onChange={(e) => setSocioSeleccionado(e.target.value)}
+        required
+      >
+        <option value="">Seleccionar socio</option>
+        {socios.map((socio) => (
+          <option key={socio.id} value={socio.id}>
+            {socio.nombre.charAt(0).toUpperCase() + socio.nombre.slice(1)}
+          </option>
+        ))}
+      </select>
+
+      <label>Monto a cobrar (CLP)</label>
+      <input
+        type="number"
+        value={montoPago}
+        onChange={(e) => setMontoPago(e.target.value)}
+        placeholder="Ingresar monto manual"
+        min="1"
+        required
+      />
+
+      <label>Fecha de pago</label>
+      <input
+        type="date"
+        value={fechaPago}
+        onChange={(e) => setFechaPago(e.target.value)}
+        required
+      />
+
+      <label>Destino del pago</label>
+      <select
+        value={destinoPago}
+        onChange={(e) => setDestinoPago(e.target.value)}
+      >
+        <option value="Matías">Transferencia Matías</option>
+        <option value="Rodrigo">Transferencia Rodrigo</option>
+        <option value="Efectivo">Efectivo</option>
+      </select>
+
+      <button type="submit">Registrar pago</button>
+
+    </form>
+    <div className="planilla-mensual">
+  <h2>Recaudación mensual</h2>
+
+  <label>Seleccionar mes:</label>
+  <input
+    type="month"
+    value={mesConsulta}
+    onChange={(e) => setMesConsulta(e.target.value)}
+  />
+
+  <h3>
+    Total recaudado: $
+    {totalMes.toLocaleString('es-CL')}
+  </h3>
+
+  <p>
+    Efectivo: ${totalEfectivo.toLocaleString('es-CL')}
+  </p>
+
+  <p>
+    Transferencia Matías: $
+    {totalMatias.toLocaleString('es-CL')}
+  </p>
+
+  <p>
+    Transferencia Rodrigo: $
+    {totalRodrigo.toLocaleString('es-CL')}
+  </p>
+
+  <h3>Detalle de pagos</h3>
+
+  {pagosDelMes.map((pago) => (
+    <div key={pago.id}>
+      <p>Socio: {pago.socio}</p>
+      <p>Monto: ${Number(pago.monto).toLocaleString('es-CL')}</p>
+      <p>Fecha: {pago.fecha}</p>
+      <p>Destino: {pago.destino}</p>
+
+<button
+  type="button"
+  onClick={() => eliminarPago(pago.id)}
+  className="btn-eliminar"
+>
+  Eliminar pago
+</button>
+
+<hr />
+</div>
+
+  ))}
+</div>
+  </div>
+)}
+
+
+{seccion === 'Gastos' && (
+  <div className="modulo-gastos">
+    <h1>Control de gastos</h1>
+<div className="resumen-financiero">
+  <h2>Resumen financiero mensual</h2>
+
+  <label>Mes consultado:</label>
+  <input
+    type="month"
+    value={mesConsulta}
+    onChange={(e) => setMesConsulta(e.target.value)}
+  />
+
+  <h3>
+    Total recaudado: ${totalMes.toLocaleString('es-CL')}
+  </h3>
+
+  <h3>
+    Total gastos: ${totalGastosMes.toLocaleString('es-CL')}
+  </h3>
+
+  <h2>
+    Saldo disponible: ${saldoDisponible.toLocaleString('es-CL')}
+  </h2>
+</div>
+<button onClick={() => window.print()}>
+  Generar informe financiero PDF
+</button>
+    <h2>Registrar nuevo gasto</h2>
+
+    <form onSubmit={registrarGasto}>
+      <label>Descripción del gasto</label>
+      <input
+        type="text"
+        placeholder="Ej: Electricidad, agua, arriendo..."
+        value={descripcionGasto}
+        onChange={(e) => setDescripcionGasto(e.target.value)}
+        required
+      />
+
+      <label>Monto del gasto (CLP)</label>
+      <input
+        type="number"
+        placeholder="Ingresar monto"
+        value={montoGasto}
+        onChange={(e) => setMontoGasto(e.target.value)}
+        min="1"
+        required
+      />
+
+      <label>Fecha del gasto</label>
+      <input
+        type="date"
+        value={fechaGasto}
+        onChange={(e) => setFechaGasto(e.target.value)}
+        required
+      />
+
+      <button type="submit">Registrar gasto</button>
+    </form>
+
+    <h2>Gastos registrados</h2>
+
+    {gastosDelMes.map((gasto) => (
+      <div key={gasto.id}>
+        <p>Descripción: {gasto.descripcion}</p>
+        <p>Monto: ${gasto.monto.toLocaleString('es-CL')}</p>
+        <p>Fecha: {gasto.fecha}</p>
+
+        <button
+  type="button"
+  className="btn-eliminar"
+  onClick={() => eliminarGasto(gasto.id)}
+>
+  Eliminar gasto
+</button>
+
+        <hr />
+      </div>
+    ))}
+  </div>
+)}
+      </main>
+    </div>
+  )
+}
+
+export default App
