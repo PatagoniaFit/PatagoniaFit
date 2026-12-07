@@ -1,8 +1,46 @@
  import { useState, useEffect } from 'react'
-import './App.css'
+ import { supabase } from './lib/supabase'
+ import './App.css'
+ import Login from './Login'
 
 function App() {
+  const [sesion, setSesion] = useState(null)
+  const [verificandoSesion, setVerificandoSesion] = useState(true)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSesion(session)
+      setVerificandoSesion(false)
+    })
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setSesion(session)
+        setVerificandoSesion(false)
+      })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+  async function probarConexion() {
+    const { data, error } = await supabase
+      .from('socios')
+      .select('*')
+      .limit(1)
+
+    if (error) {
+      console.error('Error de conexión:', error.message)
+    } else {
+      console.log('PatagoniaFit conectado a Supabase:', data)
+    }
+  }
+
+  probarConexion()
+}, [])
+
   const [seccion, setSeccion] = useState('inicio')
+  const [datosCargados, setDatosCargados] = useState(false)
   const [socios, setSocios] = useState(() => {
   const guardados = localStorage.getItem('patagoniafit_socios')
   return guardados ? JSON.parse(guardados) : []
@@ -16,6 +54,7 @@ const [gastos, setGastos] = useState(() => {
   const guardados = localStorage.getItem('patagoniafit_gastos')
   return guardados ? JSON.parse(guardados) : []
 })
+
 useEffect(() => {
   localStorage.setItem('patagoniafit_socios', JSON.stringify(socios))
 }, [socios])
@@ -71,18 +110,27 @@ const saldoDisponible = totalMes - totalGastosMes
   const totalRodrigo = pagosDelMes
     .filter((pago) => pago.destino === 'Rodrigo')
     .reduce((total, pago) => total + Number(pago.monto), 0)
-function eliminarPago(id) {
-  const confirmar = window.confirm('¿Deseas eliminar este pago?')
+async function eliminarPago(id) {
+  const confirmar = window.confirm('¿Estás seguro de eliminar este pago?')
 
-  if (!confirmar) {
+  if (!confirmar) return
+
+  const { error } = await supabase
+    .from('pagos')
+    .delete()
+    .eq('id', String(id))
+
+  if (error) {
+    alert('Error al eliminar el pago: ' + error.message)
     return
   }
 
   setPagos((pagosActuales) =>
-    pagosActuales.filter((pago) => pago.id !== id)
+    pagosActuales.filter((pago) => String(pago.id) !== String(id))
   )
 }
-function registrarGasto(e) {
+
+async function registrarGasto(e) {
   e.preventDefault()
 
   if (!descripcionGasto.trim() || !montoGasto || Number(montoGasto) <= 0) {
@@ -97,7 +145,21 @@ function registrarGasto(e) {
     fecha: fechaGasto
   }
 
-  setGastos((gastosActuales) => [...gastosActuales, nuevoGasto])
+  const { error } = await supabase
+  .from('gastos')
+  .insert({
+    id: String(nuevoGasto.id),
+    descripcion: nuevoGasto.descripcion,
+    monto: nuevoGasto.monto,
+    fecha: nuevoGasto.fecha
+  })
+
+if (error) {
+  alert('Error al guardar el gasto: ' + error.message)
+  return
+}
+
+setGastos((gastosActuales) => [...gastosActuales, nuevoGasto])
 
   setDescripcionGasto('')
   setMontoGasto('')
@@ -105,20 +167,28 @@ function registrarGasto(e) {
   alert('Gasto registrado correctamente')
 }
 
-function eliminarGasto(id) {
+async function eliminarGasto(id) {
   const confirmar = window.confirm('¿Estás seguro de eliminar este gasto?')
 
-  if (!confirmar) {
+  if (!confirmar) return
+
+  const { error } = await supabase
+    .from('gastos')
+    .delete()
+    .eq('id', String(id))
+
+  if (error) {
+    alert('Error al eliminar el gasto: ' + error.message)
     return
   }
 
   setGastos((gastosActuales) =>
-    gastosActuales.filter((gasto) => gasto.id !== id)
+    gastosActuales.filter((gasto) => String(gasto.id) !== String(id))
   )
 }
 
 
-function registrarPago(e) {
+async function registrarPago(e) {
   e.preventDefault()
 
   if (!socioSeleccionado || !montoPago || Number(montoPago) <= 0) {
@@ -138,22 +208,46 @@ function registrarPago(e) {
     fecha: fechaPago,
     destino: destinoPago
   }
+  const { error } = await supabase
+  .from('pagos')
+  .insert({
+    id: String(nuevoPago.id),
+    socio_id: String(nuevoPago.socioId),
+    socio: nuevoPago.socio,
+    monto: nuevoPago.monto,
+    fecha: nuevoPago.fecha,
+    destino: nuevoPago.destino
+  })
+
+if (error) {
+  alert('Error al guardar el pago: ' + error.message)
+  return
+}
 
   setPagos((pagosActuales) => [...pagosActuales, nuevoPago])
   setMontoPago('')
   alert('Pago registrado correctamente')
 }
-  function eliminarSocio(id) {
+  async function eliminarSocio(id) {
   const confirmar = window.confirm('¿Estás seguro de eliminar este socio?')
 
-  if (!confirmar) {
+  if (!confirmar) return
+
+  const { error } = await supabase
+    .from('socios')
+    .delete()
+    .eq('id', String(id))
+
+  if (error) {
+    alert('Error al eliminar el socio: ' + error.message)
     return
   }
 
   setSocios((sociosActuales) =>
-    sociosActuales.filter((socio) => socio.id !== id)
+    sociosActuales.filter((socio) => String(socio.id) !== String(id))
   )
 }
+
 const sociosOrdenados = [...socios].sort((a, b) => {
   const convertirFecha = (fecha) => {
     if (!fecha) return Infinity
@@ -204,7 +298,7 @@ function obtenerEstado(fechaVencimiento) {
 
   return 'Vigente'
 }
-  function agregarSocio(e) {
+  async function agregarSocio(e) {
     e.preventDefault()
 
     if (!nombre.trim()) {
@@ -239,6 +333,21 @@ const nuevoSocio = {
   fechaInscripcion: fechaInscripcion.toLocaleDateString('es-CL'),
   fechaVencimiento: fechaVencimiento.toLocaleDateString('es-CL')
 }
+const { error } = await supabase
+  .from('socios')
+  .insert({
+    id: String(nuevoSocio.id),
+    nombre: nuevoSocio.nombre,
+    telefono: nuevoSocio.telefono,
+    plan: nuevoSocio.plan,
+    fecha_inscripcion: fechaInscripcion.toISOString().split('T')[0],
+    fecha_vencimiento: fechaVencimiento.toISOString().split('T')[0]
+  })
+
+if (error) {
+  alert('Error al guardar socio: ' + error.message)
+  return
+}
 
     setSocios([...socios, nuevoSocio])
     setNombre('')
@@ -246,6 +355,13 @@ const nuevoSocio = {
     setPlan('Mensual')
   }
 
+  if (verificandoSesion) {
+  return <p>Verificando acceso...</p>
+}
+
+if (!sesion) {
+  return <Login />
+}
   return (
     <div className="app">
     <aside className="sidebar">
