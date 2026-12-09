@@ -121,6 +121,72 @@ fechaVencimiento: s.fecha_vencimiento
 
   cargarDatos()
 }, [sesion, datosCargados])
+ useEffect(() => {
+   if (!sesion) return
+   
+const canal = supabase
+    .channel('cambios-patagoniafit')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'socios' },
+      () => cargarDatosRealtime()
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'pagos' },
+      () => cargarDatosRealtime()
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'gastos' },
+      () => cargarDatosRealtime()
+    )
+    .subscribe()
+
+  async function cargarDatosRealtime() {
+    const [s, p, g] = await Promise.all([
+      supabase.from('socios').select('*'),
+      supabase.from('pagos').select('*'),
+      supabase.from('gastos').select('*')
+    ])
+
+    if (!s.error && !p.error && !g.error) {
+      setSocios(s.data.map(x => ({
+        id: Number(x.id),
+        nombre: x.nombre,
+        telefono: x.telefono,
+        plan: x.plan,
+        fechaInscripcion: x.fecha_inscripcion
+          ? new Date(x.fecha_inscripcion + 'T00:00:00').toLocaleDateString('es-CL')
+          : '',
+        fechaVencimiento: x.fecha_vencimiento
+          ? new Date(x.fecha_vencimiento + 'T00:00:00').toLocaleDateString('es-CL')
+          : ''
+      })))
+
+      setPagos(p.data.map(x => ({
+        id: Number(x.id),
+        socioId: Number(x.socio_id),
+        socio: x.socio,
+        monto: Number(x.monto),
+        fecha: x.fecha,
+        destino: x.destino
+      })))
+
+      setGastos(g.data.map(x => ({
+        id: Number(x.id),
+        descripcion: x.descripcion,
+        monto: Number(x.monto),
+        fecha: x.fecha
+      })))
+    }
+  }
+
+  return () => {
+    supabase.removeChannel(canal)
+  }
+}, [sesion])
+
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
   const [plan, setPlan] = useState('Mensual')
