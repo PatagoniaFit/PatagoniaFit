@@ -65,6 +65,62 @@ useEffect(() => {
 useEffect(() => {
   localStorage.setItem('patagoniafit_gastos', JSON.stringify(gastos))
 }, [gastos])
+useEffect(() => {
+  if (!sesion) {
+    setDatosCargados(false)
+    return
+  }
+
+  if (datosCargados) return
+
+  async function cargarDatos() {
+    const [resSocios, resPagos, resGastos] = await Promise.all([
+      supabase.from('socios').select('*'),
+      supabase.from('pagos').select('*'),
+      supabase.from('gastos').select('*')
+    ])
+
+    if (resSocios.error || resPagos.error || resGastos.error) {
+      console.error(resSocios.error || resPagos.error || resGastos.error)
+      alert('No se pudieron cargar los datos desde Supabase.')
+      return
+    }
+
+    setSocios(resSocios.data.map(s => ({
+      id: Number(s.id),
+      nombre: s.nombre,
+      telefono: s.telefono,
+      plan: s.plan,
+      fechaInscripcion: s.fecha_inscripcion
+  ? new Date(s.fecha_inscripcion + 'T00:00:00').toLocaleDateString('es-CL')
+  : '',
+
+fechaVencimiento: s.fecha_vencimiento
+  ? new Date(s.fecha_vencimiento + 'T00:00:00').toLocaleDateString('es-CL')
+  : ''
+    })))
+
+    setPagos(resPagos.data.map(p => ({
+      id: Number(p.id),
+      socioId: Number(p.socio_id),
+      socio: p.socio,
+      monto: Number(p.monto),
+      fecha: p.fecha,
+      destino: p.destino
+    })))
+
+    setGastos(resGastos.data.map(g => ({
+      id: Number(g.id),
+      descripcion: g.descripcion,
+      monto: Number(g.monto),
+      fecha: g.fecha
+    })))
+
+    setDatosCargados(true)
+  }
+
+  cargarDatos()
+}, [sesion, datosCargados])
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
   const [plan, setPlan] = useState('Mensual')
