@@ -191,7 +191,7 @@ const canal = supabase
   const [fechaInscripcion, setFechaInscripcion] = useState(new Date().toISOString().split('T')[0])
   const [telefono, setTelefono] = useState('')
   const [plan, setPlan] = useState('Mensual')
-
+  const [diasPersonalizados, setDiasPersonalizados] = useState(1)
   const [busqueda, setBusqueda] = useState('')
   const [filtroEstado, setFiltroEstado] = useState('Todos')
   const [socioSeleccionado, setSocioSeleccionado] = useState('')
@@ -202,10 +202,9 @@ const canal = supabase
 
   const [fechaPago, setFechaPago] = useState(new Date().toISOString().split('T')[0])
   const [destinoPago, setDestinoPago] = useState('Matías')
- const [mesConsulta, setMesConsulta] = useState(
+  const [mesConsulta, setMesConsulta] = useState(
     new Date().toISOString().slice(0, 7)
   )
-
   const pagosDelMes = pagos.filter((pago) =>
     pago.fecha && pago.fecha.slice(0, 7) === mesConsulta
   )
@@ -437,14 +436,19 @@ if (plan === 'Diario') {
   // Vence el mismo día
 } else if (plan === 'Semanal') {
   fechaVencimiento.setDate(fechaVencimiento.getDate() + 7)
-} else if (
+} else if (plan === 'Personalizado') {
+  fechaVencimiento.setDate(
+    fechaVencimiento.getDate() + Number(diasPersonalizados)
+  )
+}
+
+if (
   plan === 'Mensual' ||
   plan === 'Estudiante' ||
   plan === 'Adulto mayor'
 ) {
   fechaVencimiento.setMonth(fechaVencimiento.getMonth() + 1)
-}
-else if (plan === 'Semestral') {
+} else if (plan === 'Semestral') {
   fechaVencimiento.setMonth(fechaVencimiento.getMonth() + 6)
 }
 
@@ -476,6 +480,7 @@ if (error) {
     setNombre('')
     setTelefono('')
     setPlan('Mensual')
+    setDiasPersonalizados(1)
   }
 
   if (verificandoSesion) {
@@ -565,7 +570,19 @@ if (!sesion) {
                 <option>Estudiante</option>
                 <option>Adulto mayor</option>
                 <option>Semestral</option>
+                <option>Personalizado</option>
               </select>
+              {plan === 'Personalizado' && (
+  <>
+    <label>Cantidad de días:</label>
+    <input
+      type="number"
+      min="1"
+      value={diasPersonalizados}
+      onChange={(e) => setDiasPersonalizados(e.target.value)}
+    />
+  </>
+)}
 
               <button type="submit">Registrar socio</button>
             </form>
