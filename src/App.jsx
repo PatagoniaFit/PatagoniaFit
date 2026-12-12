@@ -429,9 +429,9 @@ function obtenerEstado(fechaVencimiento) {
       return
     }
 
-   const fechaInscripcion = new Date()
+   const fechaInscripcionDate = new Date(fechaInscripcion + 'T12:00:00')
 
-const fechaVencimiento = new Date(fechaInscripcion)
+const fechaVencimiento = new Date(fechaInscripcionDate)
 
 if (plan === 'Diario') {
   // Vence el mismo día
@@ -453,7 +453,7 @@ const nuevoSocio = {
   nombre,
   telefono,
   plan,
-  fechaInscripcion: fechaInscripcion.toLocaleDateString('es-CL'),
+  fechaInscripcion: fechaInscripcionDate.toLocaleDateString('es-CL'),
   fechaVencimiento: fechaVencimiento.toLocaleDateString('es-CL')
 }
 const { error } = await supabase
