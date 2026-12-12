@@ -463,7 +463,7 @@ const { error } = await supabase
     nombre: nuevoSocio.nombre,
     telefono: nuevoSocio.telefono,
     plan: nuevoSocio.plan,
-    fecha_inscripcion: fechaInscripcion.toISOString().split('T')[0],
+    fecha_inscripcion: fechaInscripcionDate.toISOString().split('T')[0],
     fecha_vencimiento: fechaVencimiento.toISOString().split('T')[0]
   })
 
