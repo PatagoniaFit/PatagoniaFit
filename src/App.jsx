@@ -188,6 +188,7 @@ const canal = supabase
 }, [sesion])
 
   const [nombre, setNombre] = useState('')
+  const [fechaInscripcion, setFechaInscripcion] = useState(new Date().toISOString().split('T')[0])
   const [telefono, setTelefono] = useState('')
   const [plan, setPlan] = useState('Mensual')
 
@@ -545,6 +546,13 @@ if (!sesion) {
                 placeholder="Teléfono"
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
+              />
+
+              <label>Fecha de ingreso:</label>
+              <input
+                type="date"
+                value={fechaInscripcion}
+                onChange={(e) => setFechaInscripcion(e.target.value)}
               />
 
               <select
