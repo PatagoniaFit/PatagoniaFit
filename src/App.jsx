@@ -505,6 +505,7 @@ if (!sesion) {
         <button onClick={() => setSeccion('socios')}>Socios</button>
         <button onClick={() => setSeccion('pagos')}>Pagos</button>
         <button onClick={() => setSeccion('Gastos')}>Gastos</button>
+        <button onClick={() => setSeccion('cierre')}>Cierre de caja</button>
       </aside>
 
       <main className="contenido">
@@ -832,6 +833,123 @@ if (!sesion) {
     ))}
   </div>
 )}
+{seccion === 'cierre' && (() => {
+  const [anio, mes] = mesConsulta.split('-').map(Number)
+
+  const fechaInicio = `${mesConsulta}-19`
+
+  const fechaFinDate = new Date(anio, mes, 18)
+  const fechaFin = [
+    fechaFinDate.getFullYear(),
+    String(fechaFinDate.getMonth() + 1).padStart(2, '0'),
+    String(fechaFinDate.getDate()).padStart(2, '0')
+  ].join('-')
+
+  const pagosCierre = pagos.filter(
+    (p) => p.fecha >= fechaInicio && p.fecha <= fechaFin
+  )
+
+  const gastosCierre = gastos.filter(
+    (g) => g.fecha >= fechaInicio && g.fecha <= fechaFin
+  )
+
+  const totalPagos = pagosCierre.reduce(
+    (total, p) => total + Number(p.monto), 0
+  )
+
+  const totalGastos = gastosCierre.reduce(
+    (total, g) => total + Number(g.monto), 0
+  )
+
+  const efectivo = pagosCierre
+    .filter((p) => p.destino === 'Efectivo')
+    .reduce((total, p) => total + Number(p.monto), 0)
+
+  const matias = pagosCierre
+    .filter((p) => p.destino === 'Matías')
+    .reduce((total, p) => total + Number(p.monto), 0)
+
+  const rodrigo = pagosCierre
+    .filter((p) => p.destino === 'Rodrigo')
+    .reduce((total, p) => total + Number(p.monto), 0)
+
+  const saldo = totalPagos - totalGastos
+
+  return (
+    <div className="modulo-gastos">
+      <h1>Cierre de Caja PatagoniaFit</h1>
+
+      <h2>Período de cierre</h2>
+
+      <label>Seleccionar mes de inicio:</label>
+      <input
+        type="month"
+        value={mesConsulta}
+        onChange={(e) => setMesConsulta(e.target.value)}
+      />
+
+      <p><strong>Desde:</strong> {fechaInicio}</p>
+      <p><strong>Hasta:</strong> {fechaFin}</p>
+
+      <hr />
+
+      <h2>Resumen de ingresos</h2>
+
+      <p>Efectivo: ${efectivo.toLocaleString('es-CL')}</p>
+      <p>Transferencia Matías: ${matias.toLocaleString('es-CL')}</p>
+      <p>Transferencia Rodrigo: ${rodrigo.toLocaleString('es-CL')}</p>
+
+      <h2>Total recaudado: ${totalPagos.toLocaleString('es-CL')}</h2>
+
+      <hr />
+
+      <h2>Total de gastos</h2>
+      <h3>${totalGastos.toLocaleString('es-CL')}</h3>
+
+      <hr />
+
+      <h2>Saldo final de caja</h2>
+      <h1>${saldo.toLocaleString('es-CL')}</h1>
+
+      <hr />
+
+      <h2>Detalle de pagos</h2>
+
+      {pagosCierre.length === 0 ? (
+        <p>No hay pagos registrados en este período.</p>
+      ) : (
+        pagosCierre.map((p) => (
+          <div key={p.id}>
+            <p>Socio: {p.socio}</p>
+            <p>Fecha: {p.fecha}</p>
+            <p>Destino: {p.destino}</p>
+            <p>Monto: ${Number(p.monto).toLocaleString('es-CL')}</p>
+            <hr />
+          </div>
+        ))
+      )}
+
+      <h2>Detalle de gastos</h2>
+
+      {gastosCierre.length === 0 ? (
+        <p>No hay gastos registrados en este período.</p>
+      ) : (
+        gastosCierre.map((g) => (
+          <div key={g.id}>
+            <p>Descripción: {g.descripcion}</p>
+            <p>Fecha: {g.fecha}</p>
+            <p>Monto: ${Number(g.monto).toLocaleString('es-CL')}</p>
+            <hr />
+          </div>
+        ))
+      )}
+
+      <button type="button" onClick={() => window.print()}>
+        Imprimir / Guardar cierre en PDF
+      </button>
+    </div>
+  )
+})()}
       </main>
     </div>
   )
