@@ -4,6 +4,9 @@
  import Login from './Login'
 
 function App() {
+  const [productos, setProductos] = useState([])
+  const [cargandoProductos, setCargandoProductos] = useState(false)
+
   const [sesion, setSesion] = useState(null)
   const [verificandoSesion, setVerificandoSesion] = useState(true)
 
@@ -506,6 +509,7 @@ if (!sesion) {
         <button onClick={() => setSeccion('pagos')}>Pagos</button>
         <button onClick={() => setSeccion('Gastos')}>Gastos</button>
         <button onClick={() => setSeccion('cierre')}>Cierre de caja</button>
+        <button onClick={() => setSeccion('inventario')}>inventario</button>
       </aside>
 
       <main className="contenido">
@@ -950,6 +954,13 @@ if (!sesion) {
     </div>
   )
 })()}
+    {seccion === 'inventario' && (
+  <div>
+    <h2>Inventario de PatagoniaFit</h2>
+    <p>Control de productos, compras, ventas y existencias.</p>
+    <p>En esta sección administraremos también la caja de productos.</p>
+  </div>
+)}
       </main>
     </div>
   )
