@@ -2,6 +2,7 @@
  import { supabase } from './lib/supabase'
  import './App.css'
  import Login from './Login'
+ import Inventario from './Inventario'
 
 function App() {
   const [productos, setProductos] = useState([])
@@ -954,13 +955,9 @@ if (!sesion) {
     </div>
   )
 })()}
-    {seccion === 'inventario' && (
-  <div>
-    <h2>Inventario de PatagoniaFit</h2>
-    <p>Control de productos, compras, ventas y existencias.</p>
-    <p>En esta sección administraremos también la caja de productos.</p>
-  </div>
-)}
+    {seccion === 'inventario' && <Inventario />}
+  
+
       </main>
     </div>
   )
